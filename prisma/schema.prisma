@@ -16,7 +16,7 @@ model User {
   email     String   @unique
   password  String
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt2
+  updatedAt DateTime @updatedAt
   
   projects  Project[]
 }
