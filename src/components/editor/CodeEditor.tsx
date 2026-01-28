@@ -11,6 +11,10 @@ export function CodeEditor() {
 
   const handleEditorDidMount = (editor: any) => {
     editorRef.current = editor;
+    // GV_ Force layout after mount to ensure proper rendering
+    requestAnimationFrame(() => {
+      editor?.layout();
+    });
   };
 
   const handleEditorChange = (value: string | undefined) => {
@@ -18,6 +22,27 @@ export function CodeEditor() {
       updateFile(selectedFile, value);
     }
   };
+
+  // GV_ Handle window resize and layout changes
+  useEffect(() => {
+    const handleResize = () => {
+      if (editorRef.current) {
+        editorRef.current.layout();
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // GV_ Re-layout editor when selected file changes
+  useEffect(() => {
+    if (editorRef.current) {
+      setTimeout(() => {
+        editorRef.current.layout();
+      }, 100);
+    }
+  }, [selectedFile]);
 
   const getLanguageFromPath = (path: string): string => {
     const extension = path.split('.').pop()?.toLowerCase();

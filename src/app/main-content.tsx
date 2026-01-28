@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ResizableHandle,
   ResizablePanel,
@@ -32,6 +32,20 @@ interface MainContentProps {
 
 export function MainContent({ user, project }: MainContentProps) {
   const [activeView, setActiveView] = useState<"preview" | "code">("preview");
+  const [isCodeViewMounted, setIsCodeViewMounted] = useState(false);
+
+  // GV_ Ensure code view is properly mounted when switching
+  useEffect(() => {
+    if (activeView === "code") {
+      // GV_ Small delay to ensure DOM is ready before mounting heavy components
+      const timer = setTimeout(() => {
+        setIsCodeViewMounted(true);
+      }, 50);
+      return () => clearTimeout(timer);
+    } else {
+      setIsCodeViewMounted(false);
+    }
+  }, [activeView]);
 
   return (
     <FileSystemProvider initialData={project?.data}>
@@ -62,9 +76,12 @@ export function MainContent({ user, project }: MainContentProps) {
                 <div className="h-14 border-b border-neutral-200/60 px-6 flex items-center justify-between bg-neutral-50/50">
                   <Tabs
                     value={activeView}
-                    onValueChange={(v) =>
-                      setActiveView(v as "preview" | "code")
-                    }
+                    onValueChange={(v) => {
+                      const newView = v as "preview" | "code";
+                      // GV_ Debug logging for toggle issues
+                      console.log(`Toggle: ${activeView} -> ${newView}`);
+                      setActiveView(newView);
+                    }}
                   >
                     <TabsList className="bg-white/60 border border-neutral-200/60 p-0.5 h-9 shadow-sm">
                       <TabsTrigger value="preview" className="data-[state=active]:bg-white data-[state=active]:text-neutral-900 data-[state=active]:shadow-sm text-neutral-600 px-4 py-1.5 text-sm font-medium transition-all">Preview</TabsTrigger>
@@ -81,30 +98,41 @@ export function MainContent({ user, project }: MainContentProps) {
                       <PreviewFrame />
                     </div>
                   ) : (
-                    <ResizablePanelGroup
-                      direction="horizontal"
-                      className="h-full"
-                    >
-                      {/* File Tree */}
-                      <ResizablePanel
-                        defaultSize={30}
-                        minSize={20}
-                        maxSize={50}
-                      >
-                        <div className="h-full bg-neutral-50 border-r border-neutral-200">
-                          <FileTree />
+                    <div className="h-full">
+                      {!isCodeViewMounted ? (
+                        <div className="h-full flex items-center justify-center bg-neutral-50">
+                          <div className="text-center">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-neutral-600 mx-auto mb-2"></div>
+                            <p className="text-sm text-neutral-600">Loading code view...</p>
+                          </div>
                         </div>
-                      </ResizablePanel>
+                      ) : (
+                        <ResizablePanelGroup
+                          direction="horizontal"
+                          className="h-full"
+                        >
+                          {/* File Tree */}
+                          <ResizablePanel
+                            defaultSize={30}
+                            minSize={20}
+                            maxSize={50}
+                          >
+                            <div className="h-full bg-neutral-50 border-r border-neutral-200">
+                              <FileTree />
+                            </div>
+                          </ResizablePanel>
 
-                      <ResizableHandle className="w-[1px] bg-neutral-200 hover:bg-neutral-300 transition-colors" />
+                          <ResizableHandle className="w-[1px] bg-neutral-200 hover:bg-neutral-300 transition-colors" />
 
-                      {/* Code Editor */}
-                      <ResizablePanel defaultSize={70}>
-                        <div className="h-full bg-white">
-                          <CodeEditor />
-                        </div>
-                      </ResizablePanel>
-                    </ResizablePanelGroup>
+                          {/* Code Editor */}
+                          <ResizablePanel defaultSize={70}>
+                            <div className="h-full bg-white">
+                              <CodeEditor />
+                            </div>
+                          </ResizablePanel>
+                        </ResizablePanelGroup>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
